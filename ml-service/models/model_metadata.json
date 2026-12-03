@@ -1,0 +1,153 @@
+{
+  "model_version": "resume-match-v1",
+  "selected_model_config": "skill_sim_only",
+  "selection_rationale": "Selected skill_sim_only (6 template-invariant features) over all_features (1,542 dims) because 5-fold GroupKFold across the 23 job templates showed severe template memorization when raw job embeddings were included (GroupKFold R2 dropped from 0.722 val to 0.343 for all_features, vs 0.538 R2 / 13.49 MAE for skill_sim_only).",
+  "trained_at_utc": "2026-12-02T13:42:39.647192+00:00",
+  "dataset": "batuhanmtl/job_resume_fit",
+  "total_rows_raw": 2385,
+  "total_rows_deduplicated": 2383,
+  "split_sizes": {
+    "train": 1668,
+    "validation": 357,
+    "test": 358
+  },
+  "embedding_model_name": "sentence-transformers/all-MiniLM-L6-v2",
+  "feature_groups": [
+    "skill_sim"
+  ],
+  "n_features": 6,
+  "model_file": "xgb_resume_match.json",
+  "skill_vocab_file": "skill_vocabulary.json",
+  "xgb_params": {
+    "n_estimators": 300,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 5,
+    "objective": "reg:squarederror",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "baselines_validation": {
+    "mean_baseline": {
+      "mae": 21.7517,
+      "rmse": 25.2561,
+      "r2": -0.0
+    },
+    "category_average_baseline": {
+      "mae": 13.8128,
+      "rmse": 17.3226,
+      "r2": 0.5296
+    }
+  },
+  "ablation_validation": {
+    "resume_emb_only": {
+      "feature_groups": [
+        "resume_emb"
+      ],
+      "n_features": 384,
+      "val_metrics": {
+        "mae": 16.116,
+        "rmse": 19.0244,
+        "r2": 0.4326
+      }
+    },
+    "job_emb_only": {
+      "feature_groups": [
+        "job_emb"
+      ],
+      "n_features": 384,
+      "val_metrics": {
+        "mae": 13.8193,
+        "rmse": 17.3322,
+        "r2": 0.529
+      }
+    },
+    "skill_sim_only": {
+      "feature_groups": [
+        "skill_sim"
+      ],
+      "n_features": 6,
+      "val_metrics": {
+        "mae": 12.0919,
+        "rmse": 15.4808,
+        "r2": 0.6243
+      }
+    },
+    "resume_emb_plus_skill_sim": {
+      "feature_groups": [
+        "resume_emb",
+        "skill_sim"
+      ],
+      "n_features": 390,
+      "val_metrics": {
+        "mae": 11.5561,
+        "rmse": 14.4559,
+        "r2": 0.6724
+      }
+    },
+    "resume_job_emb_plus_skill_sim": {
+      "feature_groups": [
+        "resume_emb",
+        "job_emb",
+        "skill_sim"
+      ],
+      "n_features": 774,
+      "val_metrics": {
+        "mae": 10.9312,
+        "rmse": 13.6851,
+        "r2": 0.7064
+      }
+    },
+    "all_features": {
+      "feature_groups": [
+        "resume_emb",
+        "job_emb",
+        "interaction_emb",
+        "skill_sim"
+      ],
+      "n_features": 1542,
+      "val_metrics": {
+        "mae": 10.5484,
+        "rmse": 13.3251,
+        "r2": 0.7216
+      }
+    }
+  },
+  "unseen_job_group_kfold_5": {
+    "skill_sim_only": {
+      "mae": 13.4949,
+      "rmse": 16.75,
+      "r2": 0.5375
+    },
+    "resume_emb_plus_skill_sim": {
+      "mae": 14.2514,
+      "rmse": 17.3835,
+      "r2": 0.5019
+    },
+    "all_features": {
+      "mae": 16.6808,
+      "rmse": 19.9682,
+      "r2": 0.3428
+    }
+  },
+  "test_metrics": {
+    "skill_sim_only": {
+      "mae": 11.5195,
+      "rmse": 15.0296,
+      "r2": 0.6228
+    },
+    "resume_emb_plus_skill_sim": {
+      "mae": 11.8895,
+      "rmse": 15.1458,
+      "r2": 0.6169
+    },
+    "all_features": {
+      "mae": 11.2828,
+      "rmse": 14.5262,
+      "r2": 0.6476
+    }
+  },
+  "limitations_notice": "Estimated resume-job match score trained on AI-generated match scores across 23 job templates. Advisory only; does not predict hiring outcomes or guarantee generalization to arbitrary unseen job descriptions."
+}

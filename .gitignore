@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Data & large model artifacts (keep small metadata/README, ignore raw CSVs/binaries unless tracked)
+ml-service/data/
+ml-service/models/*.json
+ml-service/models/*.joblib
+ml-service/models/*.pkl
+ml-service/models/*.ubj
+!ml-service/models/model_metadata.json
+
+# Node / React (for future phases)
+node_modules/
+dist/
+build/
+backend/private_uploads/
+.DS_Store
+Thumbs.db
