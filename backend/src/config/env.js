@@ -1,15 +1,26 @@
+
 import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const BACKEND_ROOT = path.resolve(__dirname, "../..");
+const BACKEND_ROOT = path.resolve(__dirname, "../../..");
+
+dotenv.config({
+  path: path.join(BACKEND_ROOT, ".env"),
+});
 
 export function loadConfig(overrides = {}) {
-  const maxUploadMb = Number(overrides.maxUploadMb ?? process.env.MAX_UPLOAD_MB ?? 5);
+  console.log("ENV CHECK:", {
+    envFile: path.join(BACKEND_ROOT, ".env"),
+    mongodbUriLoaded: Boolean(process.env.MONGODB_URI),
+  });
+
+  const maxUploadMb = Number(
+    overrides.maxUploadMb ?? process.env.MAX_UPLOAD_MB ?? 5
+  );
+
   return {
     port: Number(overrides.port ?? process.env.PORT ?? 5000),
     nodeEnv: overrides.nodeEnv ?? process.env.NODE_ENV ?? "development",
@@ -23,9 +34,7 @@ export function loadConfig(overrides = {}) {
       "http://localhost:8000"
     ).replace(/\/+$/, ""),
     mlServiceApiKey: overrides.mlServiceApiKey ?? process.env.ML_SERVICE_API_KEY ?? "",
-    mlRequestTimeoutMs: Number(
-      overrides.mlRequestTimeoutMs ?? process.env.ML_REQUEST_TIMEOUT_MS ?? 25000
-    ),
+    mlRequestTimeoutMs: Number(overrides.mlRequestTimeoutMs ?? process.env.ML_REQUEST_TIMEOUT_MS ?? 25000),
     llmProvider: (overrides.llmProvider ?? process.env.LLM_PROVIDER ?? "gemini").toLowerCase(),
     llmModel: overrides.llmModel ?? process.env.LLM_MODEL ?? "gemini-2.5-flash",
     llmApiKey: overrides.llmApiKey ?? process.env.LLM_API_KEY ?? "",
