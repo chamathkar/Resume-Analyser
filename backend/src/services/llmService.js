@@ -91,6 +91,7 @@ export function createLlmService(config) {
   const model = config.llmModel;
   const apiKey = config.llmApiKey;
   const timeoutMs = config.llmTimeoutMs;
+  const isTest = config.nodeEnv === "test";
 
   async function callGemini(structuredPayload) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -119,7 +120,10 @@ export function createLlmService(config) {
         }),
       });
       if (!response.ok) {
-        throw new Error(`Gemini HTTP ${response.status}`);
+        const errBody = await response.text().catch(() => "");
+        const err = new Error(`Gemini HTTP ${response.status}: ${errBody.slice(0, 240)}`);
+        err.status = response.status;
+        throw err;
       }
       const data = await response.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -154,7 +158,10 @@ export function createLlmService(config) {
         }),
       });
       if (!response.ok) {
-        throw new Error(`OpenAI HTTP ${response.status}`);
+        const errBody = await response.text().catch(() => "");
+        const err = new Error(`OpenAI HTTP ${response.status}: ${errBody.slice(0, 240)}`);
+        err.status = response.status;
+        throw err;
       }
       const data = await response.json();
       const text = data?.choices?.[0]?.message?.content;
@@ -167,6 +174,19 @@ export function createLlmService(config) {
     }
   }
 
+  async function invokeWithRetry(structuredPayload) {
+    const callFn = provider === "openai" ? callOpenAi : callGemini;
+    try {
+      return await callFn(structuredPayload);
+    } catch (err) {
+      if (err?.status === 429 || err?.status === 503) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return callFn(structuredPayload);
+      }
+      throw err;
+    }
+  }
+
   return {
     async generateRecommendations(structuredPayload) {
       if (!apiKey) {
@@ -174,20 +194,27 @@ export function createLlmService(config) {
       }
 
       try {
-        const raw =
-          provider === "openai"
-            ? await callOpenAi(structuredPayload)
-            : await callGemini(structuredPayload);
+        const raw = await invokeWithRetry(structuredPayload);
         const parsedJson = JSON.parse(extractJsonText(raw));
         const validated = llmRecommendationSchema.safeParse(parsedJson);
         if (!validated.success) {
+          if (!isTest) {
+            console.warn(
+              `[llm] Schema validation failed for provider=${provider} model=${model}; using fallback.`
+            );
+          }
           return buildFallbackRecommendations(structuredPayload);
         }
         return {
           recommendations: validated.data,
           llmStatus: "ok",
         };
-      } catch {
+      } catch (err) {
+        if (!isTest) {
+          console.warn(
+            `[llm] Recommendation call failed for provider=${provider} model=${model}: ${err?.message || "unknown error"}`
+          );
+        }
         return buildFallbackRecommendations(structuredPayload);
       }
     },

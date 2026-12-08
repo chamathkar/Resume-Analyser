@@ -92,4 +92,56 @@ describe("LLM recommendations service", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("retries once on HTTP 429 and succeeds when retry returns valid JSON", async () => {
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      if (calls === 1) {
+        return {
+          ok: false,
+          status: 429,
+          text: async () => "rate limited",
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      strongestMatchesSummary: "Matched React and Node.js.",
+                      keyGapsSummary: "Docker was not identified.",
+                      resumeImprovements: ["Highlight Node.js API projects."],
+                      learningSuggestions: ["Practice containerizing an Express API."],
+                      evidenceWarnings: [],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    };
+
+    try {
+      const llm = createLlmService({
+        nodeEnv: "test",
+        llmProvider: "gemini",
+        llmModel: "gemini-3.5-flash-lite",
+        llmApiKey: "fake-key",
+        llmTimeoutMs: 5000,
+      });
+      const res = await llm.generateRecommendations(SAMPLE_PAYLOAD);
+      assert.equal(calls, 2);
+      assert.equal(res.llmStatus, "ok");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

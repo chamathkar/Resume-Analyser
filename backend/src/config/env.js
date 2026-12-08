@@ -36,7 +36,7 @@ export function loadConfig(overrides = {}) {
     mlServiceApiKey: overrides.mlServiceApiKey ?? process.env.ML_SERVICE_API_KEY ?? "",
     mlRequestTimeoutMs: Number(overrides.mlRequestTimeoutMs ?? process.env.ML_REQUEST_TIMEOUT_MS ?? 25000),
     llmProvider: (overrides.llmProvider ?? process.env.LLM_PROVIDER ?? "gemini").toLowerCase(),
-    llmModel: overrides.llmModel ?? process.env.LLM_MODEL ?? "gemini-2.5-flash",
+    llmModel: overrides.llmModel ?? process.env.LLM_MODEL ?? "gemini-3.5-flash-lite",
     llmApiKey: overrides.llmApiKey ?? process.env.LLM_API_KEY ?? "",
     llmTimeoutMs: Number(overrides.llmTimeoutMs ?? process.env.LLM_TIMEOUT_MS ?? 20000),
     maxUploadBytes: maxUploadMb * 1024 * 1024,
